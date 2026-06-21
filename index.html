@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NGN Clinical Judgment Practice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#eef1f4;
+    --card:#ffffff;
+    --ink:#16242f;
+    --ink2:#5b6b78;
+    --hair:#dde3e9;
+    --hair2:#eaeef2;
+    --clinical:#0e7c86;
+    --clinical-d:#0a5b63;
+
+    --l1:#0891b2;  /* recognize */
+    --l2:#2563eb;  /* analyze */
+    --l3:#7c3aed;  /* prioritize */
+    --l4:#c026d3;  /* generate */
+    --l5:#ea580c;  /* take action */
+    --l6:#0d9488;  /* evaluate */
+    --int:#475569; /* integrated */
+
+    --ok:#15803d;     --ok-bg:#e9f8ee;   --ok-bd:#a7e0ba;
+    --bad:#b91c1c;    --bad-bg:#fdecec;  --bad-bd:#f1b4b4;
+    --warn:#b45309;   --warn-bg:#fdf3e3; --warn-bd:#f0d29a;
+
+    --disp:'Space Grotesk',system-ui,sans-serif;
+    --body:'Inter',system-ui,sans-serif;
+    --mono:'IBM Plex Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.55}
+
+  /* ---------- passcode gate ---------- */
+  #gate{position:fixed;inset:0;background:var(--paper);z-index:60;display:flex;align-items:center;justify-content:center;padding:24px}
+  .gatecard{background:var(--card);border:1px solid var(--hair);border-radius:18px;padding:34px 28px;max-width:380px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(16,36,47,.08)}
+  .gatecard .badge{font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--clinical);text-transform:uppercase;margin-bottom:10px}
+  .gatecard h1{font-family:var(--disp);font-size:23px;margin:0 0 6px;letter-spacing:-.01em}
+  .gatecard p{color:var(--ink2);font-size:14px;margin:0 0 20px}
+  .gatecard input{width:100%;padding:14px;font-family:var(--mono);font-size:22px;text-align:center;letter-spacing:10px;border-radius:11px;border:1px solid var(--hair);background:#f8fafb;color:var(--ink);outline:none}
+  .gatecard input:focus{border-color:var(--clinical)}
+  .gatecard button{margin-top:14px;width:100%;padding:14px;font-family:var(--disp);font-size:15px;font-weight:600;border:none;border-radius:11px;background:var(--clinical);color:#fff;cursor:pointer}
+  .gatecard button:hover{background:var(--clinical-d)}
+  .gateerr{color:var(--bad);font-size:13px;height:16px;margin-top:10px}
+
+  /* ---------- layout ---------- */
+  .shell{max-width:1080px;margin:0 auto;padding:0 18px}
+  .masthead{position:relative;padding:26px 0 18px;border-bottom:2px solid var(--ink)}
+  .exam-timer{position:absolute;right:0;top:26px;font-family:var(--mono);font-size:14px;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--hair);padding:6px 12px;border-radius:8px}
+  @media(max-width:560px){.exam-timer{position:static;display:inline-block;margin-bottom:12px}}
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:2.5px;text-transform:uppercase;color:var(--clinical)}
+  .masthead h1{font-family:var(--disp);font-size:30px;line-height:1.05;letter-spacing:-.02em;margin:6px 0 6px}
+  .masthead .sub{color:var(--ink2);font-size:14px;max-width:60ch}
+
+  .layout{display:grid;grid-template-columns:1fr;gap:26px;padding:22px 0 110px}
+  @media(min-width:920px){.layout{grid-template-columns:212px 1fr;gap:34px}}
+
+  /* ---------- cascade rail (signature) ---------- */
+  .rail{position:relative}
+  @media(min-width:920px){.rail{position:sticky;top:18px;align-self:start;height:max-content}}
+  .rail h2{font-family:var(--mono);font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink2);margin:0 0 14px}
+  .casc{list-style:none;margin:0;padding:0;position:relative}
+  .casc::before{content:"";position:absolute;left:13px;top:6px;bottom:6px;width:2px;background:var(--hair)}
+  .node{position:relative;padding:0 0 4px 38px;margin-bottom:14px;cursor:pointer}
+  .node .dot{position:absolute;left:5px;top:1px;width:18px;height:18px;border-radius:50%;border:2px solid var(--hair);background:var(--card);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:10px;font-weight:600;color:var(--ink2);z-index:1;transition:.2s}
+  .node .nlabel{font-size:12.5px;font-weight:600;line-height:1.25;color:var(--ink)}
+  .node .nsub{font-family:var(--mono);font-size:10px;color:var(--ink2);text-transform:uppercase;letter-spacing:.5px}
+  .node.dim{opacity:.32}
+  .node.done .dot{border-color:var(--ndot);background:var(--ndot);color:#fff}
+  .node.review .dot{border-color:var(--warn);background:var(--warn);color:#fff}
+  .node:hover .nlabel{color:var(--clinical)}
+  .railscore{margin-top:20px;padding-top:16px;border-top:1px solid var(--hair)}
+  .railscore .num{font-family:var(--disp);font-size:30px;font-weight:700;color:var(--clinical);line-height:1}
+  .railscore .lbl{font-family:var(--mono);font-size:10px;color:var(--ink2);text-transform:uppercase;letter-spacing:1px;margin-top:2px}
+  .railscore .bar{height:6px;background:var(--hair);border-radius:99px;overflow:hidden;margin-top:10px}
+  .railscore .bar i{display:block;height:100%;width:0;background:var(--clinical);transition:width .35s}
+  .retry{margin-top:14px;width:100%;padding:9px;font-family:var(--disp);font-size:12.5px;font-weight:600;border:1px solid var(--warn-bd);background:var(--warn-bg);color:var(--warn);border-radius:9px;cursor:pointer;display:none}
+
+  /* ---------- filters ---------- */
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+  .chip{font-family:var(--disp);padding:7px 14px;border-radius:99px;border:1px solid var(--hair);background:var(--card);color:var(--ink2);font-size:12.5px;font-weight:600;cursor:pointer}
+  .chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+  /* ---------- scoring legend ---------- */
+  details.legend{background:var(--card);border:1px solid var(--hair);border-radius:13px;margin:14px 0 22px;overflow:hidden}
+  details.legend summary{list-style:none;cursor:pointer;padding:13px 16px;font-family:var(--disp);font-weight:600;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+  details.legend summary::-webkit-details-marker{display:none}
+  details.legend summary .tw{font-family:var(--mono);font-size:11px;color:var(--clinical)}
+  details.legend .lbody{padding:0 16px 16px;font-size:13px;color:var(--ink)}
+  details.legend .lrow{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--hair2)}
+  details.legend .lrow b{font-family:var(--mono);font-size:11.5px;color:var(--clinical);min-width:96px;flex-shrink:0}
+
+  /* ---------- EHR ---------- */
+  .ehr{background:var(--card);border:1px solid var(--hair);border-radius:14px;margin-bottom:22px;overflow:hidden}
+  .ehr-head{padding:14px 16px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;border-bottom:1px solid var(--hair2)}
+  .ehr-head h3{font-family:var(--disp);font-size:15px;margin:0}
+  .ehr-head .tag{font-family:var(--mono);font-size:10px;color:var(--ink2);text-transform:uppercase;letter-spacing:1px}
+  .ehr-head .caret{color:var(--ink2);transition:transform .2s;font-size:12px}
+  .ehr:not(.open) .ehr-head{border-bottom:none}
+  .ehr.open .caret{transform:rotate(90deg)}
+  .ehr-body{display:none;padding:14px 16px 18px}
+  .ehr.open .ehr-body{display:block}
+  .ehrtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .ehrtab{font-family:var(--mono);padding:6px 11px;border-radius:8px;font-size:11px;font-weight:500;border:1px solid var(--hair);background:#f6f8f9;color:var(--ink2);cursor:pointer;text-transform:uppercase;letter-spacing:.5px}
+  .ehrtab.active{background:var(--clinical);color:#fff;border-color:var(--clinical)}
+  .ehrpanel{display:none}
+  .ehrpanel.active{display:block}
+  .ehrpanel h4{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--l5);margin:14px 0 5px}
+  .ehrpanel p{font-size:13px;margin:5px 0}
+  .ehrpanel ul{margin:5px 0;padding-left:18px;font-size:13px}
+  table.data{width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0}
+  table.data th,table.data td{border:1px solid var(--hair);padding:7px 9px;text-align:left;vertical-align:top}
+  table.data th{background:#f4f7f8;color:var(--ink2);font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;font-weight:500}
+  table.data td.val{font-family:var(--mono);font-weight:500}
+  .hi{color:var(--bad);font-weight:600}
+  .lo{color:var(--warn);font-weight:600}
+  .wnl{color:var(--ok);font-weight:600}
+
+  /* ---------- question cards ---------- */
+  .qcard{background:var(--card);border:1px solid var(--hair);border-radius:14px;padding:20px 18px;margin-bottom:18px;border-left:5px solid var(--lc,var(--hair))}
+  .qhead{display:flex;align-items:baseline;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .qnum{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--lc,var(--ink2));background:var(--lcbg,#f0f3f5);padding:2px 8px;border-radius:6px;letter-spacing:.5px}
+  .qlayer{font-family:var(--disp);font-size:13px;font-weight:600;color:var(--lc,var(--ink))}
+  .qfmt{font-family:var(--mono);font-size:10px;color:var(--ink2);text-transform:uppercase;letter-spacing:1px;margin-left:auto}
+  .scenario{background:#f6f8f9;border-left:3px solid var(--l5);padding:11px 13px;border-radius:0 9px 9px 0;font-size:13.5px;margin:0 0 14px}
+  .scenario .mono{font-family:var(--mono);font-size:12.5px}
+  .qstem{font-size:15px;margin:0 0 14px}
+  .qstem strong{color:var(--l5)}
+
+  .opt{display:flex;gap:11px;align-items:flex-start;padding:12px 13px;border:1px solid var(--hair);border-radius:11px;margin-bottom:8px;cursor:pointer;background:var(--card);font-size:14px;transition:border-color .12s,background .12s}
+  .opt:hover{border-color:var(--clinical)}
+  .opt.sel{border-color:var(--clinical);background:#eef9fa}
+  .opt .box{flex:0 0 21px;width:21px;height:21px;border:2px solid #c2ccd4;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;margin-top:1px;background:#fff}
+  .opt.radio .box{border-radius:50%}
+  .opt.sel .box{border-color:var(--clinical);background:var(--clinical);color:#fff}
+  .opt.ok{border-color:var(--ok-bd);background:var(--ok-bg)}
+  .opt.ok .box{border-color:var(--ok);background:var(--ok);color:#fff}
+  .opt.bad{border-color:var(--bad-bd);background:var(--bad-bg)}
+  .opt.bad .box{border-color:var(--bad);background:var(--bad);color:#fff}
+  .opt.miss{border-color:var(--ok-bd);background:#f3fbf6}
+  .opt.miss .box{border-color:var(--ok);background:#fff;color:var(--ok)}
+  .opt .label{flex:1}
+
+  .matrix-wrap{overflow-x:auto;margin-bottom:6px}
+  .matrix{width:100%;border-collapse:collapse;font-size:13px;min-width:420px}
+  .matrix th,.matrix td{border:1px solid var(--hair);padding:9px 7px;text-align:center}
+  .matrix th:first-child,.matrix td:first-child{text-align:left;width:44%}
+  .matrix th{background:#f4f7f8;color:var(--ink2);font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;font-weight:500}
+  .cell{cursor:pointer;user-select:none}
+  .cellbox{display:inline-flex;width:23px;height:23px;border:2px solid #c2ccd4;border-radius:6px;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:#fff}
+  .cell.sel .cellbox{border-color:var(--clinical);background:var(--clinical);color:#fff}
+  .matrix td.gok{background:var(--ok-bg)}
+  .matrix td.gok .cellbox{border-color:var(--ok);background:var(--ok);color:#fff}
+  .matrix td.gbad{background:var(--bad-bg)}
+  .matrix td.gbad .cellbox{border-color:var(--bad);background:var(--bad);color:#fff}
+
+  /* ---------- bow tie CBT exam screen ---------- */
+  .cbt{border:1px solid var(--hair);border-radius:13px;overflow:hidden;background:#fff;margin-bottom:4px}
+  .cbt-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:#f4f7f8;border-bottom:1px solid var(--hair)}
+  .cbt-top .track{font-family:var(--mono);font-size:11px;color:var(--ink2);text-transform:uppercase;letter-spacing:1px}
+  .cbt-top .ctrls{display:flex;gap:8px}
+  .cbt-top .ctrls button{font-family:var(--disp);font-size:11.5px;font-weight:600;border:1px solid var(--hair);background:#fff;color:var(--ink);padding:6px 12px;border-radius:8px;cursor:pointer}
+  .cbt-top .ctrls button:hover{border-color:var(--clinical);color:var(--clinical)}
+
+  .cbt-screen{display:grid;grid-template-columns:1fr;gap:0}
+  @media(min-width:1080px){.cbt-screen{grid-template-columns:minmax(280px,42%) 1fr}}
+  .cbt-ehr{border-bottom:1px solid var(--hair)}
+  @media(min-width:1080px){.cbt-ehr{border-bottom:none;border-right:1px solid var(--hair)}}
+  .cbt-ehr-head{padding:11px 14px;background:#fafbfc;border-bottom:1px solid var(--hair2)}
+  .cbt-ehr-head h4{font-family:var(--disp);font-size:14px;margin:0}
+  .cbt-ehr-head .pid{font-family:var(--mono);font-size:10.5px;color:var(--ink2);margin-top:2px}
+  .cbt-tabs{display:flex;border-bottom:1px solid var(--hair2);background:#f4f7f8;flex-wrap:wrap}
+  .cbt-tab{font-family:var(--disp);font-size:11.5px;font-weight:600;padding:9px 12px;color:var(--ink2);cursor:pointer;border-right:1px solid var(--hair2);background:transparent}
+  .cbt-tab.active{background:#fff;color:var(--clinical);box-shadow:inset 0 -2px 0 var(--clinical)}
+  .cbt-pane{display:none;padding:14px 15px;font-size:13px}
+  .cbt-pane.active{display:block}
+  .cbt-pane h5{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--l5);margin:0 0 7px}
+  .cbt-pane p{margin:6px 0}
+  .cbt-pane ul{margin:6px 0;padding-left:18px}
+
+  .cbt-engine{padding:14px 15px;background:#fbfcfd}
+  .cbt-directive{font-size:13.5px;color:var(--ink);margin:0 0 4px}
+  .cbt-directive strong{color:var(--l5)}
+
+  /* diagram */
+  .bt-diagram{display:flex;align-items:center;justify-content:center;gap:10px;padding:16px 2px;flex-wrap:nowrap}
+  .bt-wing{display:flex;flex-direction:column;gap:18px;flex:1 1 0;min-width:0}
+  .bt-center{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center}
+  .bt-conn{flex:0 0 16px;display:flex;align-items:center;justify-content:center;color:#c2ccd4;font-size:16px}
+  .bt-slot{position:relative;border:2px dashed #c5cfd7;border-radius:11px;min-height:70px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px;background:#fff;transition:.12s}
+  .bt-slot .slbl{font-family:var(--mono);font-size:8.5px;letter-spacing:.6px;text-transform:uppercase;color:#9aa7b2;margin-bottom:3px}
+  .bt-slot .hint{font-size:11px;color:#b3bec7}
+  .bt-slot.dropok{border-color:var(--clinical);background:#eef9fa}
+  .bt-slot.cond{border-style:solid;border-color:var(--l3);background:#f6f1fe;min-height:96px}
+  .bt-slot.cond .slbl{color:var(--l3)}
+  .bt-slot.filled{border-style:solid;border-color:var(--clinical);background:#fff;padding:6px}
+
+  .token{border:1px solid var(--hair);background:#fff;border-radius:9px;padding:8px 11px;font-size:12px;line-height:1.3;cursor:pointer;display:flex;align-items:center;gap:7px;user-select:none}
+  .token.active-tap{border-color:var(--clinical)!important;box-shadow:0 0 0 2px var(--clinical)}
+  .token .dotc{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .token.cat-a .dotc{background:var(--l5)}
+  .token.cat-c .dotc{background:var(--l3)}
+  .token.cat-p .dotc{background:var(--l2)}
+  .token:hover{border-color:var(--clinical)}
+  .bt-slot.filled .token{width:100%;justify-content:center;border:none;padding:4px;cursor:pointer}
+  .bt-slot.filled .token:hover{border:none}
+  .token.ok{border-color:var(--ok-bd);background:var(--ok-bg)}
+  .token.bad{border-color:var(--bad-bd);background:var(--bad-bg)}
+  .bt-slot.gok{border-color:var(--ok);background:var(--ok-bg)}
+  .bt-slot.gbad{border-color:var(--bad);background:var(--bad-bg)}
+
+  .bt-banklbl{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--ink2);margin:6px 0 8px;display:flex;gap:14px;flex-wrap:wrap}
+  .bt-banklbl span{display:inline-flex;align-items:center;gap:5px}
+  .bt-banklbl i{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .bt-bank{display:flex;flex-wrap:wrap;gap:8px;padding:12px;background:#f4f7f8;border:1px solid var(--hair);border-radius:11px;min-height:48px}
+  .bt-bank .empty{font-size:12px;color:var(--ink2);padding:4px}
+  .bt-actions{display:flex;gap:9px;margin-top:12px;flex-wrap:wrap}
+  .bt-actions .ghost{font-family:var(--disp);font-size:13px;font-weight:600;border:1px solid var(--hair);background:#fff;color:var(--ink2);padding:11px 16px;border-radius:10px;cursor:pointer}
+  .bt-key{margin-top:12px;padding:11px 12px;background:#f3fbf6;border:1px solid var(--ok-bd);border-radius:10px;font-size:12.5px}
+  .bt-key h6{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--ok);margin:0 0 7px}
+  .bt-key .krow{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:6px;align-items:baseline}
+  .bt-key .krow:last-child{margin-bottom:0}
+  .bt-key .klbl{font-family:var(--mono);font-size:10px;color:var(--ink2);min-width:74px;text-transform:uppercase}
+  .bt-key .chip2{background:#fff;border:1px solid var(--ok-bd);border-radius:7px;padding:3px 9px;font-size:11.5px;color:var(--ok)}
+
+  /* calculator */
+  #calc{position:fixed;bottom:20px;right:20px;width:236px;background:#fff;border:1px solid var(--hair);border-radius:15px;box-shadow:0 18px 55px rgba(16,36,47,.28);padding:13px;z-index:55;display:none}
+  #calc.show{display:block}
+  #calc .ctop{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--ink2)}
+  #calc .ctop .x{cursor:pointer;font-size:15px;color:var(--ink2);line-height:1}
+  #calc .disp{font-family:var(--mono);text-align:right;font-size:23px;padding:9px 11px;background:#f4f7f8;border-radius:9px;margin-bottom:9px;min-height:42px;overflow:hidden;word-break:break-all}
+  #calc .pad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  #calc .pad button{font-family:var(--mono);padding:12px 0;border:1px solid var(--hair);background:#fafbfc;border-radius:9px;cursor:pointer;font-size:15px}
+  #calc .pad button:hover{border-color:var(--clinical)}
+  #calc .pad button.op{background:#eef9fa;color:var(--clinical);font-weight:600}
+  #calc .pad button.eq{background:var(--clinical);color:#fff;grid-column:span 2}
+  #calc .pad button.cl{background:#fdedeb;color:var(--bad)}
+
+  .qbtns{margin-top:16px}
+  .btn{font-family:var(--disp);padding:12px 22px;font-size:14px;font-weight:600;border:none;border-radius:11px;cursor:pointer}
+  .btn.primary{background:var(--clinical);color:#fff}
+  .btn.primary:hover{background:var(--clinical-d)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+
+  .result{margin-top:16px;border-radius:12px;font-size:13.5px;display:none;overflow:hidden}
+  .result.show{display:block}
+  .rbar{padding:11px 15px;font-family:var(--disp);font-weight:600;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .result.pass .rbar{background:var(--ok-bg);color:var(--ok)}
+  .result.partial .rbar{background:var(--warn-bg);color:var(--warn)}
+  .result.fail .rbar{background:var(--bad-bg);color:var(--bad)}
+  .rbar .pts{font-family:var(--mono);font-size:13px}
+  .rbody{padding:14px 15px;border:1px solid var(--hair);border-top:none;border-radius:0 0 12px 12px}
+  .rbody h6{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.8px;margin:0 0 5px;color:var(--clinical)}
+  .rbody h6.w{color:var(--bad)}
+  .rbody h6.m{color:var(--ink2)}
+  .rbody p{margin:0 0 14px;font-size:13px;color:var(--ink)}
+  .rbody p:last-child{margin-bottom:0}
+  .rbody .mockbox{background:#f6f8f9;border-radius:9px;padding:10px 12px;font-size:12.5px;color:var(--ink2);margin:0 0 14px}
+  .rbody .mockbox .mono{font-family:var(--mono);color:var(--ink)}
+
+  /* ---------- summary ---------- */
+  #summary{background:var(--card);border:2px solid var(--clinical);border-radius:16px;padding:24px 20px;margin-bottom:22px;display:none}
+  #summary.show{display:block}
+  #summary .eyebrow{color:var(--clinical)}
+  #summary h2{font-family:var(--disp);margin:6px 0 2px;font-size:22px}
+  #summary .big{font-family:var(--disp);font-size:52px;font-weight:700;color:var(--clinical);line-height:1;margin:8px 0}
+  #summary .note{color:var(--ink2);font-size:13px;margin:4px 0 16px;max-width:60ch}
+  #summary .ghost{font-family:var(--disp);padding:11px 20px;font-size:14px;font-weight:600;border:1px solid var(--hair);background:#f6f8f9;color:var(--ink);border-radius:11px;cursor:pointer}
+
+  /* ---------- appendix ---------- */
+  .appendix{background:var(--card);border:1px solid var(--hair);border-radius:14px;padding:18px;margin-top:8px}
+  .appendix h3{font-family:var(--disp);font-size:15px;margin:0 0 4px}
+  .appendix .ax-sub{font-family:var(--mono);font-size:11px;color:var(--ink2);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px}
+  .axmap{list-style:none;margin:0;padding:0}
+  .axmap li{display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--hair2);font-size:13px;align-items:baseline}
+  .axmap li:first-child{border-top:none}
+  .axmap .n{font-family:var(--mono);font-size:12px;font-weight:600;min-width:20px;color:var(--axc)}
+  .axmap .nm{font-weight:600;min-width:150px}
+  .axmap .sk{color:var(--ink2);font-size:12.5px}
+  .hidden{display:none!important}
+  :focus-visible{outline:2px solid var(--clinical);outline-offset:2px}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="gatecard">
+    <div class="badge">Clinical Judgment Practice</div>
+    <h1>NGN Practice Quiz</h1>
+    <p>Enter the class passcode to begin.</p>
+    <input id="pass" type="password" pattern="[0-9]*" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off" aria-label="Passcode">
+    <div class="gateerr" id="gateerr"></div>
+    <button onclick="checkPass()">Unlock</button>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <div class="shell">
+    <div class="masthead">
+      <div class="exam-timer" id="examTimer">Time Remaining: 05:00:00</div>
+      <div class="eyebrow">NCSBN Clinical Judgment Measurement Model</div>
+      <h1>Next-Generation NCLEX Practice</h1>
+      <div class="sub">An unfolding urosepsis case across the six judgment layers, plus two integrated bow tie items on postpartum hemorrhage and digoxin toxicity. Submit each item for full rationales.</div>
+    </div>
+
+    <div class="layout">
+      <!-- RAIL -->
+      <aside class="rail">
+        <h2>Judgment Cascade</h2>
+        <ul class="casc" id="casc"></ul>
+        <div class="railscore">
+          <div class="num"><span id="scoreNum">0</span></div>
+          <div class="lbl">of <span id="scoreMax">0</span> points</div>
+          <div class="bar"><i id="prog"></i></div>
+          <button class="retry" id="retryBtn" onclick="retryWrong()">Retry the ones I missed</button>
+        </div>
+      </aside>
+
+      <!-- MAIN -->
+      <main>
+        <div class="toolbar" id="filters"></div>
+
+        <details class="legend">
+          <summary>How NGN items are scored <span class="tw">read me</span></summary>
+          <div class="lbody">
+            <div class="lrow"><b>SATA</b><span>Plus and minus scoring. Plus 1 for each correct option you select, minus 1 for each wrong one. The item floors at 0, so you cannot go negative.</span></div>
+            <div class="lrow"><b>Matrix</b><span>Row by row scoring. Each row is graded on its own and is worth one point only if marked exactly as keyed.</span></div>
+            <div class="lrow"><b>Multiple choice</b><span>Zero or one. All or nothing on a single best answer.</span></div>
+            <div class="lrow"><b>Bow tie</b><span>Zero or one. All five tokens (2 actions, 1 condition, 2 parameters) must be right. No partial credit.</span></div>
+          </div>
+        </details>
+
+        <div id="summary"></div>
+        <div id="ehrSlot"></div>
+        <div id="quiz"></div>
+        <div id="appendixSlot"></div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<div id="calc">
+  <div class="ctop"><span>Calculator</span><span class="x" onclick="calcToggle()">&#10005;</span></div>
+  <div class="disp" id="calcDisp">0</div>
+  <div class="pad">
+    <button class="cl" onclick="calcClear()">C</button>
+    <button class="op" onclick="calcOp('/')">/</button>
+    <button class="op" onclick="calcOp('x')">x</button>
+    <button class="op" onclick="calcBack()">&#9003;</button>
+    <button onclick="calcNum('7')">7</button><button onclick="calcNum('8')">8</button><button onclick="calcNum('9')">9</button><button class="op" onclick="calcOp('-')">-</button>
+    <button onclick="calcNum('4')">4</button><button onclick="calcNum('5')">5</button><button onclick="calcNum('6')">6</button><button class="op" onclick="calcOp('+')">+</button>
+    <button onclick="calcNum('1')">1</button><button onclick="calcNum('2')">2</button><button onclick="calcNum('3')">3</button><button class="eq" onclick="calcEq()">=</button>
+    <button onclick="calcNum('0')">0</button><button onclick="calcDot()">.</button>
+  </div>
+</div>
+
+<script>
+const PASS = "2027";
+function checkPass(){
+  const v=document.getElementById('pass').value.trim();
+  if(v===PASS){
+    document.getElementById('gate').style.display='none';
+    document.getElementById('app').classList.remove('hidden');
+    init();
+  } else { document.getElementById('gateerr').textContent="Incorrect passcode. Try again."; }
+}
+document.getElementById('pass').addEventListener('keydown',e=>{if(e.key==='Enter')checkPass();});
+
+/* ---------- layer definitions (the NCJMM spine) ---------- */
+const LAYERS = {
+  L1:{n:"1",name:"Recognize Cues",sub:"Separate critical from baseline",c:"var(--l1)",cbg:"#e2f3f7",q:["q1"]},
+  L2:{n:"2",name:"Analyze Cues",sub:"Link findings to causes",c:"var(--l2)",cbg:"#e6edfd",q:["q2"]},
+  L3:{n:"3",name:"Prioritize",sub:"Rank the life threat",c:"var(--l3)",cbg:"#efe7fd",q:["q3"]},
+  L4:{n:"4",name:"Generate Solutions",sub:"Indicated vs contraindicated",c:"var(--l4)",cbg:"#fbe7fc",q:["q4"]},
+  L5:{n:"5",name:"Take Action",sub:"First independent action",c:"var(--l5)",cbg:"#fdeadd",q:["q5"]},
+  L6:{n:"6",name:"Evaluate Outcomes",sub:"Therapeutic vs not",c:"var(--l6)",cbg:"#dcf3f0",q:["q6"]},
+  INT:{n:"BT",name:"Integrated Judgment",sub:"Cause, action, monitor",c:"var(--int)",cbg:"#eef1f5",q:["btA","btB"]}
+};
+function layerOf(id){ for(const k in LAYERS){ if(LAYERS[k].q.includes(id)) return k; } }
+
+/* ---------- EHR ---------- */
+const EHR_DATA = {
+  assessment:[
+    {sys:"Neuro",f:"Drowsy, arouses to voice then falls back asleep; oriented to person only; speech slow; follows commands inconsistently"},
+    {sys:"HEENT",f:"Oral mucous membranes dry and tacky; tongue furrowed"},
+    {sys:"Cardiovascular",f:"Rapid, regular pulse; capillary refill 4 seconds; extremities warm and flushed; no edema"},
+    {sys:"Respiratory",f:"Lungs clear bilaterally; respirations slightly increased and shallow"},
+    {sys:"GU",f:"Suprapubic tenderness; urine cloudy, dark amber, foul smelling; about 15 mL over the last hour"},
+    {sys:"GI",f:"Abdomen soft, non distended, hypoactive bowel sounds; mild nausea"},
+    {sys:"Integument",f:"Skin warm, flushed, poor turgor (tenting on forearm); no pressure injuries"},
+    {sys:"Musculoskeletal",f:"Chronic bilateral knee crepitus; 5/10 chronic knee pain, the same as always"}
+  ],
+  vitals:[
+    {test:"Temp",res:"38.9 C (102.0 F)",flag:"hi",ref:"36.5 to 37.5 C"},
+    {test:"Heart rate",res:"118 bpm",flag:"hi",ref:"60 to 100"},
+    {test:"Resp rate",res:"24 /min",flag:"hi",ref:"12 to 20"},
+    {test:"Blood pressure",res:"88/52 (MAP 64)",flag:"hi",ref:"about 120/80"},
+    {test:"SpO2",res:"95% RA",flag:"wnl",ref:"at or above 95%"},
+    {test:"Pain",res:"5/10 chronic knee",flag:"",ref:"baseline"}
+  ],
+  labs:[
+    {test:"WBC",res:"18.5 (bands / left shift)",flag:"hi",ref:"5.0 to 10.0"},
+    {test:"Hemoglobin",res:"11.8 g/dL",flag:"wnl",ref:"11.6 to 15.0"},
+    {test:"Platelets",res:"145",flag:"lo",ref:"150 to 400"},
+    {test:"Sodium",res:"148 mEq/L",flag:"hi",ref:"135 to 145"},
+    {test:"Potassium",res:"3.3 mEq/L",flag:"lo",ref:"3.5 to 5.0"},
+    {test:"BUN",res:"38 mg/dL",flag:"hi",ref:"7 to 20"},
+    {test:"Creatinine",res:"1.6 mg/dL (base 1.0)",flag:"hi",ref:"0.6 to 1.1"},
+    {test:"Glucose",res:"220 mg/dL",flag:"hi",ref:"70 to 110"},
+    {test:"Lactate",res:"3.2 mmol/L",flag:"hi",ref:"under 2.0"},
+    {test:"Procalcitonin",res:"4.8 ng/mL",flag:"hi",ref:"under 0.5"},
+    {test:"Urinalysis",res:"(+) LE, (+) nitrites, WBC 75/hpf, many bacteria",flag:"hi",ref:"negative"},
+    {test:"Blood cultures x2",res:"pending",flag:"",ref:"n/a"}
+  ]
+};
+const labRowsHTML = arr => arr.map(r=>`<tr><td>${r.test}</td><td class="val ${r.flag}">${r.res}</td><td class="val">${r.ref}</td></tr>`).join('');
+const EHR_HTML = `
+<div class="ehr open" id="ehrBox">
+  <div class="ehr-head" onclick="document.getElementById('ehrBox').classList.toggle('open')">
+    <div><h3>Eleanor Whitfield, 78F</h3></div>
+    <span class="tag">Urosepsis EHR &nbsp;|&nbsp; <span class="caret">&#9654;</span></span>
+  </div>
+  <div class="ehr-body">
+    <div class="ehrtabs">
+      <span class="ehrtab active" data-p="adm" onclick="ehrTab('adm')">Admit Note</span>
+      <span class="ehrtab" data-p="phys" onclick="ehrTab('phys')">Assessment</span>
+      <span class="ehrtab" data-p="vit" onclick="ehrTab('vit')">Vitals</span>
+      <span class="ehrtab" data-p="lab" onclick="ehrTab('lab')">Labs</span>
+    </div>
+    <div class="ehrpanel active" id="ehr-adm">
+      <p>78 y/o female. Full code. Allergies: sulfonamides (rash, hives).</p>
+      <h4>History of Present Illness</h4>
+      <p>Brought to the ED by her daughter with a 2 day history of burning with urination, low back discomfort, and worsening confusion. Poor intake for 2 days; decreased urine output described as dark and strong smelling. This morning she was difficult to arouse and did not recognize her daughter. Cannot give a reliable history due to altered mental status.</p>
+      <h4>Past Medical History</h4>
+      <ul><li>Type 2 diabetes mellitus (15 years)</li><li>Hypertension</li><li>Recurrent UTIs (3 in the past year)</li><li>Osteoarthritis, bilateral knees</li><li>Mild CKD (baseline creatinine 1.0 mg/dL)</li></ul>
+      <h4>Home Medications</h4>
+      <ul><li>Metformin 1000 mg PO BID</li><li>Lisinopril 20 mg PO daily</li><li>Amlodipine 5 mg PO daily</li><li>Acetaminophen 650 mg PO PRN joint pain</li></ul>
+      <h4>Baseline</h4>
+      <p>Normally alert and oriented x4, ambulates with a cane, lives independently, baseline BP about 134/80.</p>
+    </div>
+    <div class="ehrpanel" id="ehr-phys">
+      <table class="data">
+        <tr><th>System</th><th>Findings</th></tr>
+        ${EHR_DATA.assessment.map(r=>`<tr><td>${r.sys}</td><td>${r.f}</td></tr>`).join('')}
+      </table>
+    </div>
+    <div class="ehrpanel" id="ehr-vit">
+      <table class="data">
+        <tr><th>Vital</th><th>Result</th><th>Reference</th></tr>
+        ${labRowsHTML(EHR_DATA.vitals)}
+      </table>
+    </div>
+    <div class="ehrpanel" id="ehr-lab">
+      <table class="data">
+        <tr><th>Test</th><th>Result</th><th>Reference</th></tr>
+        ${labRowsHTML(EHR_DATA.labs)}
+      </table>
+    </div>
+  </div>
+</div>`;
+function ehrTab(p){
+  document.querySelectorAll('.ehrtab').forEach(t=>t.classList.toggle('active',t.dataset.p===p));
+  document.querySelectorAll('.ehrpanel').forEach(pn=>pn.classList.remove('active'));
+  document.getElementById('ehr-'+p).classList.add('active');
+}
+
+/* ---------- question bank ---------- */
+const QUESTIONS=[
+{ id:"q1", topic:"sepsis", type:"sata", fmt:"SATA",
+  stem:"The nurse reviews the EHR. <strong>Select the FOUR findings that require immediate follow up.</strong>",
+  options:[
+    {t:"Blood pressure 88/52 mmHg",c:true},
+    {t:"Serum lactate 3.2 mmol/L",c:true},
+    {t:"New onset confusion (oriented to person only)",c:true},
+    {t:"Serum potassium 3.3 mEq/L",c:true},
+    {t:"Oxygen saturation 95% on room air",c:false},
+    {t:"Hemoglobin 11.8 g/dL",c:false},
+    {t:"Chronic bilateral knee pain rated 5/10",c:false},
+    {t:"Platelet count 145",c:false}],
+  mock:"Select A, B, C, and E: you earn plus 1 each for A, B, C (3 points), then lose 1 for E, netting <span class='mono'>2 of a possible 4</span>. Omitting D forfeits its point, and the wrong E selection costs another.",
+  rc:"A blood pressure of 88/52 (MAP 64) against a baseline of 134/80 is profound relative hypotension; a MAP at or below 65 signals inadequate organ perfusion and is a hallmark of septic shock needing immediate intervention. Lactate 3.2 is a direct marker of anaerobic metabolism and global tissue hypoperfusion; per Surviving Sepsis principles a lactate above 2 escalates the urgency of resuscitation and source control. New onset confusion in an adult normally oriented x4 is an early, sensitive sign of sepsis induced organ dysfunction (encephalopathy) and cerebral hypoperfusion, never to be dismissed as just age. Potassium 3.3 is below the safe threshold; hypokalemia predisposes to lethal dysrhythmias and must be corrected, especially alongside aggressive resuscitation.",
+  rw:"SpO2 95% on room air is within range (at or above 95%); trend it, but it needs no immediate action now. It is the reassuring datum designed to test whether you resist over selecting. Hemoglobin 11.8 is within the female range and is not driving instability; it matters only with active hemorrhage. Knee pain 5/10 is explicitly unchanged baseline osteoarthritis (the same as always), a comfort and lower priority issue, not an acute cue. Platelets 145 are only marginally low and, without bleeding, do not demand immediate action; they warrant monitoring because sepsis can progress to DIC, but they are not yet an actionable critical cue."
+},
+{ id:"q2", topic:"sepsis", type:"matrix", fmt:"Matrix",
+  stem:"For each finding, mark <strong>every</strong> column for the condition(s) it supports. A finding may support more than one.",
+  cols:["Septic Shock","Acute Kidney Injury","Hypovolemia"],
+  rows:[
+    {t:"BP 88/52 mmHg",k:[1,0,1]},
+    {t:"Lactate 3.2 mmol/L",k:[1,0,0]},
+    {t:"BUN 38 with creatinine 1.6",k:[0,1,1]},
+    {t:"Sodium 148 mEq/L",k:[0,0,1]},
+    {t:"Urine output 15 mL/hr, dark amber",k:[0,1,1]},
+    {t:"WBC 18.5 with bands",k:[1,0,0]}],
+  mock:"Mark rows 1, 2, 4, and 6 perfectly, but on row 3 mark only AKI (omitting Hypovolemia) and on row 5 mark only Hypovolemia (omitting AKI): you earn <span class='mono'>4 of 6</span>, full credit for the four perfect rows and zero for the two that did not match the key exactly.",
+  rc:"Row 1 (hypotension) reflects both septic shock (vasodilation and capillary leak from the inflammatory cascade) and hypovolemia (volume depletion from 2 days of poor intake). Row 2 (lactate) is specific to the anaerobic metabolism of septic hypoperfusion and is the strongest single marker of sepsis severity. Row 3 (elevated BUN and creatinine) indicates AKI (creatinine rose from a baseline of 1.0 to 1.6) and also supports hypovolemia, since a disproportionately high BUN relative to creatinine is the classic prerenal dehydration azotemia pattern. Row 4 (hypernatremia, Na 148) is a hallmark of free water deficit and dehydration. Row 5 (oliguria with concentrated dark urine) signals both AKI (reduced filtration) and hypovolemia (kidneys conserving water, producing scant concentrated urine). Row 6 (leukocytosis with a left shift) is the immune signature of overwhelming infection driving septic shock, not a renal or volume marker."
+},
+{ id:"q3", topic:"sepsis", type:"mc", fmt:"Multiple choice",
+  stem:"The nurse analyzes the data. <strong>Which client problem is the HIGHEST priority?</strong>",
+  options:[
+    {t:"Acute confusion related to altered cerebral function",c:false},
+    {t:"Inadequate tissue perfusion related to septic shock",c:true},
+    {t:"Impaired urinary elimination related to urinary tract infection",c:false},
+    {t:"Risk for falls related to confusion and lower extremity weakness",c:false}],
+  rc:"By ABCs and Maslow, circulation and perfusion outrank the rest. The hypotension, high lactate, oliguria, and altered mentation all converge on one life threatening process: failing perfusion. Untreated septic shock progresses to multi organ failure and death within hours, making it the priority that threatens life. Restoring perfusion (fluids, antibiotics, vasopressors) simultaneously resolves the downstream confusion, oliguria, and instability.",
+  rw:"Acute confusion is real and important, but it is a symptom of the underlying perfusion failure; treating perfusion resolves it, so it is not the root priority. Impaired urinary elimination correctly names the infection source, but a UTI in isolation is not immediately life threatening once it has escalated to systemic shock. Risk for falls is a risk diagnosis; an active, life threatening problem always outranks a potential one on NCLEX prioritization logic."
+},
+{ id:"q4", topic:"sepsis", type:"matrix", fmt:"Matrix", exclusive:true,
+  stem:"A sepsis bundle is initiated. Place each order in exactly <strong>one</strong> column.",
+  cols:["Indicated","Contraindicated","Non Essential"],
+  rows:[
+    {t:"0.9% NaCl bolus 30 mL/kg IV",k:[1,0,0]},
+    {t:"Blood cultures x2 before antibiotics",k:[1,0,0]},
+    {t:"Broad spectrum IV antibiotic STAT",k:[1,0,0]},
+    {t:"Scheduled lisinopril 20 mg PO",k:[0,1,0]},
+    {t:"Hold all IV fluids and restrict oral intake",k:[0,1,0]},
+    {t:"Oral care for dry mucous membranes",k:[0,0,1]}],
+  mock:"Place rows 1, 2, 3, and 6 correctly but mark lisinopril as Non Essential and hold fluids as Indicated: you earn <span class='mono'>4 of 6</span>.",
+  rc:"Rows 1 to 3 are Indicated because they are the core, time sensitive sepsis bundle: an isotonic crystalloid bolus (30 mL/kg) restores intravascular volume and perfusion; cultures must be drawn before antibiotics so the organism can be identified before the drug alters the culture; and broad spectrum antibiotics within the first hour are the single most outcome changing action, since every hour of delay raises mortality. Lisinopril is Contraindicated because an ACE inhibitor lowers blood pressure, deepening the 88/52 hypotension and worsening renal perfusion in AKI (ACE inhibitors are also nephrotoxic in this setting). Holding fluids and restricting intake is Contraindicated because it is the opposite of the needed treatment; this client needs aggressive volume resuscitation. Oral care is Non Essential, appropriate hygiene that is not harmful but does nothing for the life threat and must never delay resuscitation, the nice but not now option."
+},
+{ id:"q5", topic:"sepsis", type:"mc", fmt:"Multiple choice",
+  scenario:"Update (0710): after the first liter of IV fluid the client is harder to arouse. <span class='mono'>BP 78/44, HR 132, RR 28, SpO2 86% RA</span>, skin now mottled and cool.",
+  stem:"<strong>Which action must the nurse take FIRST?</strong>",
+  options:[
+    {t:"Apply oxygen via non rebreather mask at 15 L/min",c:true},
+    {t:"Notify the provider and prepare for vasopressor initiation",c:false},
+    {t:"Increase the IV fluid rate and obtain a repeat lactate",c:false},
+    {t:"Reposition the client and recheck the blood pressure in 15 minutes",c:false}],
+  rc:"The update introduces a new, immediately life threatening finding: SpO2 has fallen to 86%. By the ABC framework, Breathing now outranks Circulation. High flow oxygen is the fastest, independent, physical action the nurse can perform this instant to correct hypoxemia and protect cerebral and myocardial oxygen delivery while the rest of the response mobilizes. NCLEX rewards the action you can implement first, independently, to directly correct the most acute threat.",
+  rw:"Notifying the provider and preparing vasopressors is necessary and imminent, but it is collaborative and anticipatory; it does not raise the saturation this instant. Increasing fluids and repeating lactate addresses circulation and data gathering, but neither fixes the breathing emergency, and a repeat lactate is monitoring, not action. Repositioning and rechecking BP in 15 minutes is dangerously passive: a 15 minute delay in a decompensating client with an SpO2 of 86% could be fatal, and wait and recheck is almost always wrong during active deterioration."
+},
+{ id:"q6", topic:"sepsis", type:"sata", fmt:"SATA",
+  scenario:"Reassessment (1000) after oxygen, fluids, antibiotics, and norepinephrine: <span class='mono'>BP 108/66 (MAP 80), HR 94, RR 18, SpO2 96% on 2 L NC, temp 37.4 C, lactate 1.8, urine 40 mL/hr clear yellow, A&Ox4, K 3.0, cap refill 4 sec.</span>",
+  stem:"<strong>Select ALL statements that indicate a therapeutic (positive) response.</strong>",
+  options:[
+    {t:"Blood pressure improved to 108/66 mmHg",c:true},
+    {t:"Serum lactate decreased from 3.2 to 1.8 mmol/L",c:true},
+    {t:"Urine output increased to 40 mL/hr, clear yellow",c:true},
+    {t:"The client is now oriented x4",c:true},
+    {t:"Serum potassium is now 3.0 mEq/L",c:false},
+    {t:"Capillary refill remains 4 seconds",c:false}],
+  mock:"Select A, B, C, D, and F: you earn plus 4 for the correct picks and lose 1 for F, netting <span class='mono'>3 of a possible 4</span>.",
+  rc:"Blood pressure rose from 88/52 to 108/66 (MAP 80), showing restored perfusion pressure and an effective response to fluids and norepinephrine. Lactate fell from 3.2 to 1.8 mmol/L (now normal), the most reassuring marker that tissue oxygenation and aerobic metabolism have recovered. Urine output of 40 mL/hr clear yellow exceeds the 0.5 mL/kg/hr minimum and signals improved renal perfusion and resolving prerenal injury. The client is again oriented x4, showing cerebral perfusion and sepsis associated encephalopathy have resolved.",
+  rw:"Potassium 3.0 mEq/L is worse than the earlier 3.3; the hypokalemia has deepened (likely diluted or shifted during resuscitation), creating ongoing dysrhythmia risk. That is a deterioration demanding replacement, not a therapeutic outcome. Capillary refill remains 4 seconds, unchanged from admission (normal is at or under 2 to 3 seconds), so peripheral perfusion has not yet normalized and an unimproved finding cannot count as a therapeutic response."
+},
+{ id:"btA", topic:"postpartum", type:"bowtie", fmt:"Bow tie",
+  patient:"Maria Alvarez, 29F &nbsp;|&nbsp; G3P3, 1 hr postpartum",
+  ehr:{
+    hpi:`<h5>History of Present Illness</h5>
+      <p>29 year old G3P3, 1 hour after a spontaneous vaginal delivery of a 4100 g (9 lb) infant. Labor was augmented with oxytocin. The nurse was called to the room for heavy bleeding.</p>
+      <p>The client has saturated two peri pads in 15 minutes with bright red blood and is passing golf ball sized clots. She reports feeling lightheaded and anxious.</p>
+      <h5>Relevant Obstetric History</h5>
+      <ul><li>Gravida 3, Para 3</li><li>Macrosomic infant (4100 g)</li><li>Oxytocin augmented labor</li><li>No history of bleeding disorder</li></ul>`,
+    assessment:`<h5>Physical Assessment</h5>
+      <p>Fundus is boggy, difficult to locate, and deviated to the right above the umbilicus. Bladder palpable and distended.</p>
+      <p>Lochia rubra, heavy, with clots. Perineum intact, no visible laceration. Skin pale and slightly diaphoretic. Client alert but anxious.</p>`,
+    labs:[
+      {test:"Temperature",res:"37.0 C",flag:"",ref:"36.5 to 37.5 C"},
+      {test:"Heart rate",res:"116 bpm",flag:"hi",ref:"60 to 100"},
+      {test:"Respiratory rate",res:"22 /min",flag:"hi",ref:"12 to 20"},
+      {test:"Blood pressure",res:"96/58 mmHg",flag:"lo",ref:"about 120/80"},
+      {test:"SpO2",res:"98% RA",flag:"wnl",ref:"at or above 95%"},
+      {test:"Estimated blood loss",res:"about 700 mL in 15 min",flag:"hi",ref:"under 500 mL total"}
+    ]
+  },
+  scenario:"A 29 y/o G3P3, 1 hour post vaginal delivery of a 4100 g infant after oxytocin augmented labor. She has saturated two peri pads in 15 minutes with bright red blood and golf ball sized clots. The fundus is boggy, hard to locate, and deviated to the right above the umbilicus. <span class='mono'>Temp 37.0, HR 116, RR 22, BP 96/58, SpO2 98%.</span> Reports feeling lightheaded and anxious; skin pale and slightly diaphoretic.",
+  stem:"Build the bow tie: <strong>2 actions</strong>, <strong>1 condition</strong>, <strong>2 parameters to monitor</strong>.",
+  actions:[
+    {t:"Perform firm fundal massage",c:true},
+    {t:"Administer prescribed IV oxytocin",c:true},
+    {t:"Reverse Trendelenburg and restrict IV fluids",c:false},
+    {t:"Apply an ice pack to the perineum",c:false},
+    {t:"Ambulate the client to the bathroom",c:false}],
+  conditions:[
+    {t:"Retained placental fragments",c:false},
+    {t:"Uterine atony",c:true},
+    {t:"Cervical or vaginal laceration",c:false},
+    {t:"Uterine inversion",c:false}],
+  params:[
+    {t:"Fundal tone and position",c:true},
+    {t:"Quantified blood loss / pad count",c:true},
+    {t:"Deep tendon reflexes",c:false},
+    {t:"Blood glucose",c:false},
+    {t:"Bowel sounds",c:false}],
+  rc:"A boggy, displaced fundus with brisk bright red bleeding and clots, after a known risk profile (macrosomic infant, grand multiparity, oxytocin augmented labor, all causes of an overstretched, fatigued uterus), is the textbook picture of uterine atony, the leading cause of early postpartum hemorrhage. The fundus is deviated right because a full bladder is displacing it and preventing contraction. Fundal massage is the immediate, independent first action to stimulate the muscle to contract and clamp the bleeding vessels; oxytocin is the first line uterotonic to sustain that contraction. Monitoring fundal tone and position plus quantified blood loss directly tracks whether the atony and hemorrhage are resolving.",
+  rw:"Retained placental fragments usually cause delayed or intermittent bleeding; possible, but the immediate boggy fundus points first to atony. A cervical or vaginal laceration classically gives a firm, well contracted fundus with steady bright red bleeding from a trauma source, so the bogginess rules it out. Uterine inversion presents with a fundus not palpable abdominally, often a mass at the introitus and profound shock, not described here. Reverse Trendelenburg with fluid restriction is contraindicated; a hemorrhaging, hypovolemic client needs volume and a flat or supine position. Ice to the perineum treats edema or laceration pain, not atony. Ambulating a hypotensive, bleeding, lightheaded client risks syncope; instead the nurse catheterizes or safely assists her to empty the bladder. Deep tendon reflexes belong to magnesium sulfate therapy in preeclampsia; blood glucose and bowel sounds are unrelated to acute hemorrhage."
+},
+{ id:"btB", topic:"toxicology", type:"bowtie", fmt:"Bow tie",
+  patient:"Harold Pierce, 72M &nbsp;|&nbsp; Atrial fibrillation, heart failure",
+  ehr:{
+    hpi:`<h5>History of Present Illness</h5>
+      <p>72 year old male presents to Urgent Care with a 3 day history of nausea, vomiting, anorexia, and fatigue. He reports seeing yellow green halos around lights.</p>
+      <p>He admits he may have taken a few extra digoxin tablets because his heart felt like it was fluttering.</p>
+      <h5>Home Medications</h5>
+      <ul><li>Digoxin 0.25 mg PO daily (atrial fibrillation, heart failure)</li><li>Furosemide 40 mg PO daily</li></ul>`,
+    assessment:`<h5>Physical Assessment</h5>
+      <p>Alert and fatigued. Heart rate 46 and irregular. No chest pain reported.</p>
+      <p>ECG shows bradycardia with frequent premature ventricular contractions (PVCs). Lungs clear. No acute focal deficits.</p>`,
+    labs:[
+      {test:"Temperature",res:"36.8 C",flag:"",ref:"36.5 to 37.5 C"},
+      {test:"Heart rate",res:"46 bpm, irregular",flag:"lo",ref:"60 to 100"},
+      {test:"Respiratory rate",res:"16 /min",flag:"wnl",ref:"12 to 20"},
+      {test:"Blood pressure",res:"104/68 mmHg",flag:"",ref:"about 120/80"},
+      {test:"SpO2",res:"96% RA",flag:"wnl",ref:"at or above 95%"},
+      {test:"Digoxin level",res:"2.8 ng/mL",flag:"hi",ref:"0.5 to 2.0"},
+      {test:"Potassium",res:"3.1 mEq/L",flag:"lo",ref:"3.5 to 5.0"}
+    ]
+  },
+  scenario:"A 72 y/o male, 3 day history of nausea, vomiting, anorexia, fatigue, and seeing yellow green halos around lights. Takes digoxin 0.25 mg daily for atrial fibrillation and heart failure plus furosemide 40 mg daily; admits he may have taken a few extra digoxin tablets. <span class='mono'>Temp 36.8, HR 46 and irregular, RR 16, BP 104/68, SpO2 96%.</span> ECG: bradycardia with frequent PVCs. <span class='mono'>Digoxin level 2.8 ng/mL (therapeutic 0.5 to 2.0), potassium 3.1 mEq/L.</span>",
+  stem:"Build the bow tie: <strong>2 actions</strong>, <strong>1 condition</strong>, <strong>2 parameters to monitor</strong>.",
+  actions:[
+    {t:"Hold the next scheduled dose of digoxin",c:true},
+    {t:"Prepare to administer digoxin immune Fab (DigiFab)",c:true},
+    {t:"Administer an additional dose of furosemide",c:false},
+    {t:"Administer IV calcium gluconate",c:false},
+    {t:"Increase the digoxin dose to control the rhythm",c:false}],
+  conditions:[
+    {t:"Beta blocker toxicity",c:false},
+    {t:"Furosemide overdose",c:false},
+    {t:"Digoxin toxicity",c:true},
+    {t:"Hypoglycemia",c:false}],
+  params:[
+    {t:"Serum digoxin level",c:true},
+    {t:"Serum potassium level",c:true},
+    {t:"Serum amylase and lipase",c:false},
+    {t:"INR / prothrombin time",c:false},
+    {t:"Capillary blood glucose",c:false}],
+  rc:"The classic triad of GI symptoms (nausea, vomiting, anorexia), visual disturbance (yellow green halos), and bradydysrhythmia in a client who admits to extra doses, with a digoxin level of 2.8 ng/mL (above the 0.5 to 2.0 therapeutic range), is diagnostic of digoxin toxicity. His hypokalemia (K 3.1) from chronic furosemide is a critical aggravator: low potassium potentiates digoxin binding at the myocardium and increases toxicity even at normal levels. Holding digoxin stops ongoing accumulation and is the immediate safety action; preparing digoxin immune Fab is the definitive antidote for significant toxicity with life threatening dysrhythmia. Monitor the serum digoxin level (the toxin and the response to therapy) and the potassium level (it directly modulates toxicity and dysrhythmia risk).",
+  rw:"Beta blocker toxicity also causes bradycardia but not yellow green halos or an elevated digoxin level, and he is not on a beta blocker. Furosemide overdose presents with dehydration, hypokalemia, and ototoxicity, not visual halos or a high dig level. Hypoglycemia causes tremor, diaphoresis, and confusion, not bradycardia with halos. An additional furosemide dose would worsen the hypokalemia and deepen the toxicity. IV calcium gluconate is dangerously contraindicated; calcium during digoxin toxicity can precipitate fatal, refractory ventricular contraction (stone heart). Increasing digoxin would be lethal. Amylase and lipase are for pancreatitis, INR and PT for anticoagulation, and blood glucose is irrelevant to this toxicity."
+}
+];
+
+const TOPICS=[{id:"all",label:"All items"},{id:"sepsis",label:"Sepsis case"},{id:"postpartum",label:"Postpartum"},{id:"toxicology",label:"Toxicology"}];
+let activeFilter="all";
+let answered={}; // id -> {points,max,wrong,sel}
+
+/* ---------- Defensive Storage Shim (works on GitHub Pages, never throws in a sandbox) ---------- */
+const safeStorage={
+  set(key,value){ try{ window.localStorage.setItem(key,value); }catch(e){} },
+  get(key){ try{ return window.localStorage.getItem(key); }catch(e){ return null; } },
+  remove(key){ try{ window.localStorage.removeItem(key); }catch(e){} }
+};
+function saveState(){ safeStorage.set('ngnExamState', JSON.stringify({answered, btState})); }
+function loadState(){
+  const saved=safeStorage.get('ngnExamState');
+  if(saved){ try{ const p=JSON.parse(saved); if(p.answered) answered=p.answered; if(p.btState) btState=p.btState; }catch(e){ console.error("State parsing failed", e); } }
+}
+
+/* ---------- exam countdown timer ---------- */
+let timeLeft=5*60*60;
+let timerInterval=null;
+function startTimer(){
+  if(timerInterval) clearInterval(timerInterval);
+  const saved=safeStorage.get('ngnExamTime');
+  if(saved) timeLeft=parseInt(saved,10);
+  const disp=document.getElementById('examTimer');
+  const paint=()=>{
+    const h=String(Math.floor(timeLeft/3600)).padStart(2,'0');
+    const m=String(Math.floor((timeLeft%3600)/60)).padStart(2,'0');
+    const s=String(timeLeft%60).padStart(2,'0');
+    if(disp) disp.textContent=`Time Remaining: ${h}:${m}:${s}`;
+  };
+  paint();
+  timerInterval=setInterval(()=>{
+    if(timeLeft<=0){ clearInterval(timerInterval); return; }
+    timeLeft--;
+    if(timeLeft%10===0) safeStorage.set('ngnExamTime', timeLeft);
+    paint();
+  },1000);
+}
+function resetTimer(){ safeStorage.remove('ngnExamTime'); timeLeft=5*60*60; startTimer(); }
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function maxFor(q){return q.type==="sata"?q.options.filter(o=>o.c).length:q.type==="matrix"?q.rows.length:1;}
+const TOTAL_MAX=QUESTIONS.reduce((s,q)=>s+maxFor(q),0);
+
+function init(){loadState();startTimer();renderFilters();renderRail();renderEHR();renderAppendix();renderQuiz();updateScore();}
+
+function renderFilters(){
+  document.getElementById('filters').innerHTML=TOPICS.map(t=>`<span class="chip ${t.id===activeFilter?'active':''}" onclick="setFilter('${t.id}')">${t.label}</span>`).join('');
+}
+function setFilter(id){activeFilter=id;renderFilters();renderRail();renderEHR();renderQuiz();updateScore();}
+
+function visibleQs(){return QUESTIONS.filter(q=>activeFilter==="all"||q.topic===activeFilter);}
+
+/* ----- rail ----- */
+function renderRail(){
+  const visTopics=new Set(visibleQs().map(q=>q.topic));
+  const html=Object.entries(LAYERS).map(([key,L])=>{
+    const qs=L.q.map(id=>QUESTIONS.find(x=>x.id===id)).filter(Boolean);
+    const inFilter=qs.some(q=>activeFilter==="all"||q.topic===activeFilter);
+    const allDone=qs.length && qs.every(q=>answered[q.id]);
+    const anyWrong=qs.some(q=>answered[q.id]&&answered[q.id].wrong);
+    let cls="node";
+    if(!inFilter) cls+=" dim";
+    if(allDone) cls+= anyWrong?" review":" done";
+    const dotChar=allDone?(anyWrong?"!":"&#10003;"):L.n;
+    const ndot=anyWrong?"var(--warn)":L.c;
+    return `<li class="${cls}" style="--ndot:${ndot}" onclick="jumpTo('${L.q[0]}')">
+      <span class="dot">${dotChar}</span>
+      <div class="nlabel">${L.name}</div>
+      <div class="nsub">${L.sub}</div>
+    </li>`;
+  }).join('');
+  document.getElementById('casc').innerHTML=html;
+}
+function jumpTo(id){
+  const el=document.getElementById('card-'+id);
+  if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+/* ----- EHR ----- */
+function renderEHR(){
+  const show=activeFilter==="all"||activeFilter==="sepsis";
+  document.getElementById('ehrSlot').innerHTML=show?EHR_HTML:"";
+}
+
+/* ----- appendix ----- */
+function renderAppendix(){
+  const rows=[
+    {n:"1",c:"var(--l1)",nm:"Recognize Cues",sk:"Separate critical from baseline data (SATA)"},
+    {n:"2",c:"var(--l2)",nm:"Analyze Cues",sk:"Link findings to competing pathophysiologies (Matrix)"},
+    {n:"3",c:"var(--l3)",nm:"Prioritize Hypotheses",sk:"ABC and Maslow life threat ranking (Multiple choice)"},
+    {n:"4",c:"var(--l4)",nm:"Generate Solutions",sk:"Indicated vs contraindicated vs non essential (Matrix)"},
+    {n:"5",c:"var(--l5)",nm:"Take Action",sk:"First independent physical action (Multiple choice)"},
+    {n:"6",c:"var(--l6)",nm:"Evaluate Outcomes",sk:"Detect therapeutic vs non therapeutic change (SATA)"},
+    {n:"BT",c:"var(--int)",nm:"Integrated Judgment",sk:"Cause, action, and monitoring synthesis (Bow tie)"}
+  ];
+  document.getElementById('appendixSlot').innerHTML=`
+  <div class="appendix">
+    <h3>NCJMM Layer Map</h3>
+    <div class="ax-sub">Six cognitive layers, plus integrated judgment</div>
+    <ul class="axmap">
+      ${rows.map(r=>`<li style="--axc:${r.c}"><span class="n">${r.n}</span><span class="nm">${r.nm}</span><span class="sk">${r.sk}</span></li>`).join('')}
+    </ul>
+  </div>`;
+}
+
+/* ----- quiz render ----- */
+function renderQuiz(){
+  const host=document.getElementById('quiz');
+  host.innerHTML=visibleQs().map(renderCard).join('');
+  visibleQs().forEach(q=>{
+    if(q.type==="bowtie"){
+      if(answered[q.id]){
+        btState[q.id]={a:[...answered[q.id].sel.a],c:[...answered[q.id].sel.c],p:[...answered[q.id].sel.p]};
+        btRender(q);
+        const a=answered[q.id];
+        showResult(q, a.points===a.max?"pass":"fail", a.points, a.max, false);
+      }
+      else { if(!btState[q.id]) btState[q.id]={a:[],c:[],p:[]}; btRender(q); }
+    } else if(answered[q.id]){ paintGraded(q,answered[q.id].sel,false); }
+    else { wireCard(q); }
+  });
+}
+
+/* ----- bow tie engine ----- */
+let btState={};
+const BTCAP={a:2,c:1,p:2};
+const BTSRC=q=>({a:q.actions,c:q.conditions,p:q.params});
+function btToks(q){
+  if(q._toks) return q._toks;
+  const src=BTSRC(q),list=[];
+  ["a","c","p"].forEach(cat=>src[cat].forEach((o,i)=>list.push({cat,idx:i,t:o.t,c:o.c})));
+  q._toks=list; q._bankOrder=shuffle(list.map((_,i)=>i));
+  return list;
+}
+function cbtTab(id,pane){
+  const card=document.getElementById('card-'+id);
+  card.querySelectorAll('.cbt-tab').forEach(t=>t.classList.toggle('active',t.dataset.pane===pane));
+  ["hpi","ass","lab"].forEach(p=>document.getElementById('pane-'+id+'-'+p).classList.toggle('active',p===pane));
+}
+
+/* two tap placement: tap a token to select it, then tap a matching slot */
+let activeTouchToken=null;
+function handleTokenTap(el,id,cat,idx){
+  const already=el.classList.contains('active-tap');
+  document.querySelectorAll('.token').forEach(t=>t.classList.remove('active-tap'));
+  if(already){ activeTouchToken=null; return; }
+  el.classList.add('active-tap');
+  activeTouchToken={id,cat,idx};
+}
+function handleSlotTap(id,cat){
+  if(activeTouchToken && activeTouchToken.id===id && activeTouchToken.cat===cat){
+    btPlace(id,cat,activeTouchToken.idx);
+    activeTouchToken=null;
+  }
+}
+function btRender(q){
+  const id=q.id, eng=document.getElementById('bteng-'+id);
+  if(!eng) return;
+  const toks=btToks(q), st=btState[id]||(btState[id]={a:[],c:[],p:[]});
+  const graded=!!answered[id];
+  const placedSet=new Set();
+  ["a","c","p"].forEach(cat=>st[cat].forEach(i=>placedSet.add(cat+i)));
+
+  const slot=(cat,pos,condBox)=>{
+    const tokIdx=st[cat][pos];
+    const label=cat==="a"?"Action to take":cat==="c"?"Condition to suspect":"Parameter to monitor";
+    if(tokIdx==null){
+      return `<div class="bt-slot${condBox?' cond':''}" data-cat="${cat}"
+        ${graded?'':`ondragover="btDragOver(event,'${id}','${cat}')" ondragleave="btDragLeave(event)" ondrop="btDrop(event,'${id}','${cat}')" onclick="handleSlotTap('${id}','${cat}')"`}>
+        <span class="slbl">${label}</span><span class="hint">tap a token</span></div>`;
+    }
+    const o=BTSRC(q)[cat][tokIdx];
+    let g="";
+    if(graded) g=o.c?"gok":"gbad";
+    return `<div class="bt-slot filled ${g}" data-cat="${cat}">
+      <span class="slbl">${label}</span>
+      <div class="token cat-${cat} ${graded?(o.c?'ok':'bad'):''}" ${graded?'':`onclick="btRemove('${id}','${cat}',${tokIdx})"`}>
+        <span class="dotc"></span><span>${o.t}${graded?(o.c?' &#10003;':' &#10007;'):''}</span></div>
+    </div>`;
+  };
+
+  let bankHTML;
+  if(graded){
+    const src=BTSRC(q);
+    const keyChips=cat=>src[cat].map((o,i)=>o.c?`<span class="chip2">${o.t}</span>`:"").join('');
+    bankHTML=`<div class="bt-key"><h6>Correct bow tie</h6>
+      <div class="krow"><span class="klbl">Condition</span>${keyChips('c')}</div>
+      <div class="krow"><span class="klbl">Actions</span>${keyChips('a')}</div>
+      <div class="krow"><span class="klbl">Monitor</span>${keyChips('p')}</div></div>`;
+  } else {
+    const avail=q._bankOrder.map(i=>toks[i]).filter(t=>!placedSet.has(t.cat+t.idx));
+    const chips=avail.map(t=>`<div class="token cat-${t.cat}" draggable="true"
+        ondragstart="btDragStart(event,'${id}','${t.cat}',${t.idx})"
+        onclick="handleTokenTap(this,'${id}','${t.cat}',${t.idx})"><span class="dotc"></span><span>${t.t}</span></div>`).join('');
+    bankHTML=`<div class="bt-banklbl">
+        <span><i style="background:var(--l5)"></i>Action</span>
+        <span><i style="background:var(--l3)"></i>Condition</span>
+        <span><i style="background:var(--l2)"></i>Parameter</span></div>
+      <div class="bt-bank" ondragover="event.preventDefault()" ondrop="btDropBank(event,'${id}')">${chips||'<span class="empty">All tokens placed.</span>'}</div>`;
+  }
+
+  const full=st.a.length===2&&st.c.length===1&&st.p.length===2;
+  const controls=graded?"":`<div class="bt-actions">
+      <button class="btn primary" id="submit-${id}" onclick="btCheck('${id}')" ${full?'':'disabled'}>Check answer</button>
+      <button class="ghost" onclick="btClear('${id}')">Clear</button></div>`;
+
+  eng.innerHTML=`
+    <div class="bt-diagram">
+      <div class="bt-wing">${slot('a',0)}${slot('a',1)}</div>
+      <div class="bt-conn">&#10141;</div>
+      <div class="bt-center">${slot('c',0,true)}</div>
+      <div class="bt-conn">&#10141;</div>
+      <div class="bt-wing">${slot('p',0)}${slot('p',1)}</div>
+    </div>
+    ${bankHTML}
+    ${controls}`;
+}
+function btPlace(id,cat,idx){
+  const st=btState[id];
+  if(st[cat].length>=BTCAP[cat]) return;
+  if(!st[cat].includes(idx)) st[cat].push(idx);
+  btRender(QUESTIONS.find(q=>q.id===id));
+}
+function btRemove(id,cat,idx){
+  const st=btState[id];
+  st[cat]=st[cat].filter(x=>x!==idx);
+  btRender(QUESTIONS.find(q=>q.id===id));
+}
+function btClear(id){ btState[id]={a:[],c:[],p:[]}; btRender(QUESTIONS.find(q=>q.id===id)); }
+let btDrag=null;
+function btDragStart(e,id,cat,idx){ btDrag={id,cat,idx}; e.dataTransfer.effectAllowed="move"; }
+function btDragOver(e,id,cat){ if(btDrag&&btDrag.cat===cat&&btDrag.id===id){ e.preventDefault(); e.currentTarget.classList.add('dropok'); } }
+function btDragLeave(e){ e.currentTarget.classList.remove('dropok'); }
+function btDrop(e,id,cat){
+  e.preventDefault(); e.currentTarget.classList.remove('dropok');
+  if(btDrag&&btDrag.cat===cat&&btDrag.id===id) btPlace(id,cat,btDrag.idx);
+  btDrag=null;
+}
+function btDropBank(e,id){ e.preventDefault(); btDrag=null; }
+function btCheck(id){
+  const q=QUESTIONS.find(x=>x.id===id), st=btState[id];
+  paintGraded(q,{a:[...st.a],c:[...st.c],p:[...st.p]},true);
+}
+
+function renderCard(q){
+  const L=LAYERS[layerOf(q.id)];
+  let inner="";
+  if(q.type==="sata"||q.type==="mc"){
+    const order=(q._order||=shuffle(q.options.map((o,i)=>i)));
+    const cls=q.type==="mc"?"opt radio":"opt";
+    inner=order.map(i=>`<div class="${cls}" data-i="${i}"><span class="box"></span><span class="label">${q.options[i].t}</span></div>`).join('');
+  } else if(q.type==="matrix"){
+    inner=`<div class="matrix-wrap"><table class="matrix"><tr><th>Finding</th>${q.cols.map(c=>`<th>${c}</th>`).join('')}</tr>`+
+      q.rows.map((r,ri)=>`<tr><td>${r.t}</td>${q.cols.map((c,ci)=>`<td class="cell" data-r="${ri}" data-c="${ci}"><span class="cellbox"></span></td>`).join('')}</tr>`).join('')+
+      `</table></div>`;
+  } else if(q.type==="bowtie"){
+    const bti=QUESTIONS.filter(x=>x.type==="bowtie").findIndex(x=>x.id===q.id)+1;
+    const btn=QUESTIONS.filter(x=>x.type==="bowtie").length;
+    const labRows=labRowsHTML(q.ehr.labs);
+    inner=`<div class="cbt">
+      <div class="cbt-top">
+        <span class="track">Bow tie &nbsp;&middot;&nbsp; item ${bti} of ${btn}</span>
+        <div class="ctrls"><button onclick="calcToggle()">Calculator</button></div>
+      </div>
+      <div class="cbt-screen">
+        <div class="cbt-ehr">
+          <div class="cbt-ehr-head"><h4>Electronic Health Record</h4><div class="pid">${q.patient}</div></div>
+          <div class="cbt-tabs">
+            <div class="cbt-tab active" data-pane="hpi" onclick="cbtTab('${q.id}','hpi')">History</div>
+            <div class="cbt-tab" data-pane="ass" onclick="cbtTab('${q.id}','ass')">Assessment</div>
+            <div class="cbt-tab" data-pane="lab" onclick="cbtTab('${q.id}','lab')">Diagnostics</div>
+          </div>
+          <div class="cbt-pane active" id="pane-${q.id}-hpi">${q.ehr.hpi}</div>
+          <div class="cbt-pane" id="pane-${q.id}-ass">${q.ehr.assessment}</div>
+          <div class="cbt-pane" id="pane-${q.id}-lab">
+            <h5>Vital Signs and Diagnostics</h5>
+            <table class="data"><tr><th>Test</th><th>Result</th><th>Reference</th></tr>${labRows}</table>
+          </div>
+        </div>
+        <div class="cbt-engine">
+          <p class="cbt-directive">Complete the diagram by placing tokens to specify the <strong>condition</strong> the client is most likely experiencing, <strong>2 actions</strong> the nurse should take, and <strong>2 parameters</strong> to monitor.</p>
+          <div id="bteng-${q.id}"></div>
+        </div>
+      </div>
+    </div>`;
+  }
+  return `<section class="qcard" id="card-${q.id}" style="--lc:${L.c};--lcbg:${L.cbg}">
+    <div class="qhead">
+      <span class="qnum">${L.n==="BT"?"BT":"L"+L.n}</span>
+      <span class="qlayer">${L.name}</span>
+      <span class="qfmt">${q.fmt}</span>
+    </div>
+    ${q.scenario?`<div class="scenario">${q.scenario}</div>`:''}
+    <p class="qstem">${q.stem}</p>
+    <div class="qbody">${inner}</div>
+    ${q.type==="bowtie"?"":`<div class="qbtns"><button class="btn primary" id="submit-${q.id}" onclick="submitQ('${q.id}')" disabled>Check answer</button></div>`}
+    <div class="result" id="res-${q.id}"></div>
+  </section>`;
+}
+
+function wireCard(q){
+  const card=document.getElementById('card-'+q.id);
+  if(!card) return;
+  if(q.type==="sata"){
+    card.querySelectorAll('.opt').forEach(el=>el.onclick=()=>{el.classList.toggle('sel');checkEnable(q);});
+  } else if(q.type==="mc"){
+    card.querySelectorAll('.opt').forEach(el=>el.onclick=()=>{card.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');checkEnable(q);});
+  } else if(q.type==="matrix"){
+    card.querySelectorAll('.cell').forEach(el=>el.onclick=()=>{
+      if(q.exclusive){const r=el.dataset.r;card.querySelectorAll(`.cell[data-r="${r}"]`).forEach(x=>{if(x!==el)x.classList.remove('sel');});}
+      el.classList.toggle('sel');checkEnable(q);
+    });
+  }
+}
+
+function checkEnable(q){
+  const card=document.getElementById('card-'+q.id);let ok=false;
+  if(q.type==="sata") ok=card.querySelectorAll('.opt.sel').length>0;
+  else if(q.type==="mc") ok=card.querySelectorAll('.opt.sel').length===1;
+  else if(q.type==="matrix") ok=card.querySelectorAll('.cell.sel').length>0;
+  document.getElementById('submit-'+q.id).disabled=!ok;
+}
+
+/* ----- read selections from DOM into a serialisable object ----- */
+function readSel(q){
+  const card=document.getElementById('card-'+q.id);
+  if(q.type==="sata"||q.type==="mc"){
+    return {opt:[...card.querySelectorAll('.opt.sel')].map(el=>+el.dataset.i)};
+  } else if(q.type==="matrix"){
+    return {cells:[...card.querySelectorAll('.cell.sel')].map(el=>[+el.dataset.r,+el.dataset.c])};
+  }
+}
+
+function submitQ(id){
+  const q=QUESTIONS.find(x=>x.id===id);
+  const sel=readSel(q);
+  paintGraded(q,sel,true);
+}
+
+/* ----- paint a graded card from a stored selection; compute + store score ----- */
+function paintGraded(q,sel,doScroll){
+  const card=document.getElementById('card-'+q.id);
+  if(!card) return;
+  let points=0,max=maxFor(q),verdict="pass";
+
+  if(q.type==="sata"||q.type==="mc"){
+    const chosen=new Set(sel.opt);
+    card.querySelectorAll('.opt').forEach(el=>{
+      const i=+el.dataset.i,o=q.options[i],picked=chosen.has(i);
+      el.onclick=null;el.classList.remove('sel');
+      const box=el.querySelector('.box');
+      if(o.c&&picked){el.classList.add('ok');box.innerHTML='&#10003;';}
+      else if(!o.c&&picked){el.classList.add('bad');box.innerHTML='&#10007;';}
+      else if(o.c&&!picked){el.classList.add('miss');box.innerHTML='&#10003;';}
+    });
+    if(q.type==="sata"){
+      q.options.forEach((o,i)=>{const p=chosen.has(i);if(o.c&&p)points++;else if(!o.c&&p)points--;});
+      if(points<0)points=0;
+      verdict=points===max?"pass":(points>0?"partial":"fail");
+    } else {
+      const pick=[...chosen][0];
+      points=(pick!=null&&q.options[pick].c)?1:0;
+      verdict=points?"pass":"fail";
+    }
+  }
+  else if(q.type==="matrix"){
+    const selSet=new Set(sel.cells.map(([r,c])=>r+":"+c));
+    q.rows.forEach((r,ri)=>{
+      let rowOk=true;
+      r.k.forEach((want,ci)=>{
+        const cell=card.querySelector(`.cell[data-r="${ri}"][data-c="${ci}"]`);
+        cell.onclick=null;cell.classList.remove('sel');
+        const picked=selSet.has(ri+":"+ci)?1:0;
+        const cb=cell.querySelector('.cellbox');
+        if(want===1){cell.classList.add('gok');cb.innerHTML='&#10003;';if(picked!==1)rowOk=false;}
+        else if(picked===1){cell.classList.add('gbad');cb.innerHTML='&#10007;';rowOk=false;}
+      });
+      if(rowOk)points++;
+    });
+    verdict=points===max?"pass":(points>0?"partial":"fail");
+  }
+  else if(q.type==="bowtie"){
+    btState[q.id]={a:[...sel.a],c:[...sel.c],p:[...sel.p]};
+    let allOk=true;
+    if(sel.a.some(i=>!q.actions[i].c)) allOk=false;
+    if(sel.c.some(i=>!q.conditions[i].c)) allOk=false;
+    if(sel.p.some(i=>!q.params[i].c)) allOk=false;
+    if(sel.a.length!==2||sel.c.length!==1||sel.p.length!==2) allOk=false;
+    points=allOk?1:0; verdict=allOk?"pass":"fail";
+    answered[q.id]={points,max,wrong:points<max,sel};
+    btRender(q);
+    showResult(q,verdict,points,max,doScroll);
+    renderRail();updateScore();saveState();
+    return;
+  }
+
+  const sb=document.getElementById('submit-'+q.id);
+  sb.disabled=true;sb.textContent="Checked";
+  answered[q.id]={points,max,wrong:points<max,sel};
+  showResult(q,verdict,points,max,doScroll);
+  renderRail();updateScore();saveState();
+}
+
+function showResult(q,verdict,points,max,doScroll){
+  const r=document.getElementById('res-'+q.id);
+  const head=verdict==="pass"?"Correct":verdict==="partial"?"Partial credit":"Review this one";
+  r.className="result show "+verdict;
+  r.innerHTML=`
+    <div class="rbar"><span>${head}</span><span class="pts">${points} / ${max} pt${max>1?'s':''}</span></div>
+    <div class="rbody">
+      <h6>Why the keyed answers are correct</h6>
+      <p>${q.rc}</p>
+      ${q.mock?`<div class="mockbox"><b>Partial credit example.</b> ${q.mock}</div>`:''}
+      ${q.rw?`<h6 class="w">Why the rest are wrong</h6><p>${q.rw}</p>`:''}
+    </div>`;
+  if(doScroll) r.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+function updateScore(){
+  let got=0;
+  QUESTIONS.forEach(q=>{if(answered[q.id])got+=answered[q.id].points;});
+  document.getElementById('scoreNum').textContent=got;
+  document.getElementById('scoreMax').textContent=TOTAL_MAX;
+  document.getElementById('prog').style.width=(got/TOTAL_MAX*100)+"%";
+  const anyWrong=Object.values(answered).some(a=>a.wrong);
+  document.getElementById('retryBtn').style.display=anyWrong?"block":"none";
+  if(QUESTIONS.every(q=>answered[q.id])) showSummary(got);
+}
+
+function showSummary(got){
+  const pct=Math.round(got/TOTAL_MAX*100);
+  const s=document.getElementById('summary');
+  s.className="show";
+  s.innerHTML=`<div class="eyebrow">Cascade complete</div>
+    <h2>You worked all seven layers</h2>
+    <div class="big">${pct}%</div>
+    <div class="note">${got} of ${TOTAL_MAX} points. SATA and matrix items gave partial credit; multiple choice and bow tie were all or nothing, the same rules the real exam uses.</div>
+    <button class="ghost" onclick="resetAll()">Restart from scratch</button>`;
+  s.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function clearOrders(q){delete q._order;delete q._ao;delete q._co;delete q._po;delete q._toks;delete q._bankOrder;if(q.type==="bowtie")btState[q.id]={a:[],c:[],p:[]};}
+function retryWrong(){
+  Object.keys(answered).forEach(id=>{if(answered[id].wrong){delete answered[id];clearOrders(QUESTIONS.find(x=>x.id===id));}});
+  document.getElementById('summary').className="";
+  renderQuiz();renderRail();updateScore();saveState();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function resetAll(){
+  answered={};btState={};QUESTIONS.forEach(clearOrders);
+  safeStorage.remove('ngnExamState');resetTimer();
+  document.getElementById('summary').className="";
+  renderQuiz();renderRail();updateScore();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+/* ----- calculator ----- */
+let calc={cur:"0",prev:null,op:null,fresh:true};
+function calcShow(){document.getElementById('calcDisp').textContent=calc.cur;}
+function calcToggle(){document.getElementById('calc').classList.toggle('show');}
+function calcNum(d){ if(calc.fresh){calc.cur=d;calc.fresh=false;} else {calc.cur=calc.cur==="0"?d:calc.cur+d;} calcShow(); }
+function calcDot(){ if(calc.fresh){calc.cur="0.";calc.fresh=false;} else if(!calc.cur.includes(".")){calc.cur+=".";} calcShow(); }
+function calcBack(){ if(!calc.fresh){calc.cur=calc.cur.length>1?calc.cur.slice(0,-1):"0";calcShow();} }
+function calcCompute(){
+  const a=parseFloat(calc.prev),b=parseFloat(calc.cur);let r=b;
+  if(calc.op==="+")r=a+b; else if(calc.op==="-")r=a-b; else if(calc.op==="x")r=a*b;
+  else if(calc.op==="/")r=b===0?"Error":a/b;
+  calc.cur=(typeof r==="number")?String(Math.round(r*1e8)/1e8):r;
+}
+function calcOp(o){ if(calc.op&&!calc.fresh){calcCompute();} calc.prev=calc.cur; calc.op=o; calc.fresh=true; calcShow(); }
+function calcEq(){ if(calc.op){calcCompute();calc.op=null;calc.prev=null;calc.fresh=true;calcShow();} }
+function calcClear(){ calc={cur:"0",prev:null,op:null,fresh:true}; calcShow(); }
+
+/* memory safe draggable calculator (desktop): listeners attach only while dragging */
+(function(){
+  const win=document.getElementById('calc'), head=win.querySelector('.ctop');
+  let sx=0,sy=0;
+  head.style.cursor='grab';
+  const onMove=e=>{ e.preventDefault(); win.style.right='auto';win.style.bottom='auto';win.style.left=(e.clientX-sx)+'px';win.style.top=(e.clientY-sy)+'px'; };
+  const onUp=()=>{ head.style.cursor='grab'; document.removeEventListener('mousemove',onMove); document.removeEventListener('mouseup',onUp); };
+  head.addEventListener('mousedown',e=>{
+    head.style.cursor='grabbing';
+    const r=win.getBoundingClientRect(); sx=e.clientX-r.left; sy=e.clientY-r.top;
+    document.addEventListener('mousemove',onMove); document.addEventListener('mouseup',onUp);
+  });
+})();
+
+</script>
+</body>
+</html>
